@@ -1,0 +1,85 @@
+# Live microservices + production dependency checks via mock-infra.
+
+services:
+  frontend:
+    build: ./live-demo/services
+    container_name: rca_live_frontend
+    environment:
+      SERVICE_NAME: frontend
+      PORT: "8080"
+      DOWNSTREAM: "http://checkoutservice:8080"
+      INFRA_URL: "http://mock-infra:4566"
+      DD_ENV: local
+      DD_SERVICE: frontend
+      DD_AGENT_HOST: datadog-agent
+    ports:
+      - "18080:8080"
+    labels:
+      com.datadoghq.tags.env: local
+      com.datadoghq.tags.service: frontend
+    depends_on:
+      mock-infra:
+        condition: service_healthy
+
+  checkoutservice:
+    build: ./live-demo/services
+    container_name: rca_live_checkoutservice
+    environment:
+      SERVICE_NAME: checkoutservice
+      PORT: "8080"
+      DOWNSTREAM: "http://paymentservice:8080,http://cartservice:8080"
+      INFRA_URL: "http://mock-infra:4566"
+      DD_ENV: local
+      DD_SERVICE: checkoutservice
+      DD_AGENT_HOST: datadog-agent
+    labels:
+      com.datadoghq.tags.env: local
+      com.datadoghq.tags.service: checkoutservice
+
+  paymentservice:
+    build: ./live-demo/services
+    container_name: rca_live_paymentservice
+    environment:
+      SERVICE_NAME: paymentservice
+      PORT: "8080"
+      INFRA_URL: "http://mock-infra:4566"
+      CHECKOUT_DB_SECRET: "checkout/db"
+      REQUIRE_CONFIG: "PAYMENT_API_KEY"
+      DD_ENV: local
+      DD_SERVICE: paymentservice
+      DD_AGENT_HOST: datadog-agent
+    labels:
+      com.datadoghq.tags.env: local
+      com.datadoghq.tags.service: paymentservice
+    env_file:
+      - ./live-demo/payment.env
+
+  cartservice:
+    build: ./live-demo/services
+    container_name: rca_live_cartservice
+    environment:
+      SERVICE_NAME: cartservice
+      PORT: "8080"
+      REDIS_URL: "redis://redis:6379/0"
+      INFRA_URL: "http://mock-infra:4566"
+      DD_ENV: local
+      DD_SERVICE: cartservice
+      DD_AGENT_HOST: datadog-agent
+    labels:
+      com.datadoghq.tags.env: local
+      com.datadoghq.tags.service: cartservice
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  loadgen:
+    build: ./live-demo/loadgen
+    container_name: rca_live_loadgen
+    environment:
+      TARGET_URL: "http://frontend:8080/checkout"
+      INTERVAL_SEC: "0.4"
+    depends_on:
+      - frontend
+      - checkoutservice
+      - paymentservice
+      - cartservice

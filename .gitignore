@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Frontend (Vite + React)
+frontend/node_modules/
+
+# Environments
+.env
+.venv/
+venv/
+env/
+
+# Project artifacts
+data/
+.logs/
+.mplconfig/
+artifacts/
+!artifacts/.gitkeep
+*.png
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

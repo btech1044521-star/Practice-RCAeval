@@ -1,0 +1,20 @@
+groups:
+  - name: rca_service_health
+    rules:
+      - alert: ServiceHealthDown
+        expr: probe_success{job="blackbox-health"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service health check failing"
+          description: "{{ $labels.instance }} probe failed for 30s"
+
+      - alert: ServiceHealthSlow
+        expr: probe_duration_seconds{job="blackbox-health"} > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service health check slow"
+          description: "{{ $labels.instance }} responding in {{ $value }}s"

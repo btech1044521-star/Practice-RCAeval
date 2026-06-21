@@ -1,0 +1,14 @@
+global:
+  resolve_timeout: 2m
+
+route:
+  receiver: rca-webhook
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 2h
+
+receivers:
+  - name: rca-webhook
+    webhook_configs:
+      - url: http://dashboard:8088/api/integrations/alerts/webhook
+        send_resolved: false

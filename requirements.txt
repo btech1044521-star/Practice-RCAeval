@@ -1,0 +1,25 @@
+# Core RCA Eval Agent dependencies.
+# Versions are left open so prebuilt wheels are picked for your Python (incl. 3.14).
+pika>=1.3
+redis>=5.0
+SQLAlchemy>=2.0
+pg8000>=1.31            # pure-Python Postgres driver (no pg_config / compiler needed)
+pandas>=2.2
+numpy>=2.0
+networkx>=3.3
+matplotlib>=3.9
+pydantic>=2.7
+pydantic-settings>=2.4
+python-dotenv>=1.0
+ollama>=0.3
+fastapi>=0.115
+uvicorn[standard]>=0.32
+tqdm>=4.66
+requests>=2.32
+PyYAML>=6.0
+neo4j>=5.0
+boto3>=1.35
+
+# Optional: the official RCAEval downloader (pulls the real dataset).
+# It pins numpy<2, so install it in a separate environment if needed:
+#   pip install RCAEval[default]

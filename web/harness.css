@@ -1,0 +1,208 @@
+/* RCA Harness — macOS orbital control plane */
+
+.harness-orbital {
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: linear-gradient(180deg, #fafafa 0%, #f0f0f2 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  margin: 0.5rem 0;
+}
+.harness-svg { width: 100%; max-width: 600px; height: auto; }
+
+.harness-ring {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.06);
+  stroke-width: 1;
+}
+.harness-ring-inner { stroke: rgba(0, 122, 255, 0.15); }
+.harness-ring-mid { stroke: rgba(88, 86, 214, 0.12); }
+.harness-ring-outer { stroke: rgba(175, 82, 222, 0.1); }
+.harness-ring-far { stroke: rgba(255, 59, 48, 0.08); }
+
+.harness-spoke {
+  stroke: rgba(0, 0, 0, 0.08);
+  stroke-width: 1;
+  transition: stroke 0.3s;
+}
+.harness-spoke.probe { stroke: var(--accent); stroke-width: 1.5; }
+.harness-spoke.pass { stroke: var(--success); stroke-width: 1.5; }
+.harness-spoke.fail { stroke: var(--danger); stroke-width: 2; }
+
+.harness-core-bg {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.harness-node.core.investigating .harness-core-bg {
+  stroke: var(--accent2);
+  fill: rgba(0, 122, 255, 0.06);
+}
+
+.harness-core-icon { font-size: 20px; fill: var(--text); }
+.harness-core-label { font-size: 10px; font-weight: 700; fill: var(--text); font-family: -apple-system, sans-serif; }
+.harness-core-sub { font-size: 8px; fill: var(--muted); font-family: -apple-system, sans-serif; }
+
+.harness-node-bg {
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.12);
+  stroke-width: 1.5;
+  transition: all 0.2s;
+}
+.harness-node.probe:hover .harness-node-bg { stroke: var(--accent); cursor: pointer; }
+.harness-node.probe.active .harness-node-bg { stroke: var(--accent); fill: rgba(0, 122, 255, 0.08); }
+.harness-node.probe.pass .harness-node-bg { stroke: var(--success); fill: rgba(52, 199, 89, 0.08); }
+.harness-node.probe.fail .harness-node-bg { stroke: var(--danger); fill: rgba(255, 59, 48, 0.06); }
+.harness-node.probe.probe .harness-node-bg { stroke: var(--accent); fill: rgba(0, 122, 255, 0.1); }
+
+.harness-node-icon { font-size: 16px; fill: var(--text); }
+.harness-node-label { font-size: 7px; font-weight: 600; fill: var(--muted); font-family: -apple-system, sans-serif; }
+
+.harness-legend {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0.5rem 0;
+}
+.harness-legend .leg {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.harness-legend .leg.pass { background: var(--success); }
+.harness-legend .leg.fail { background: var(--danger); }
+.harness-legend .leg.probe { background: var(--accent); }
+.harness-legend .leg.idle { background: var(--bg4); border: 1px solid var(--border); }
+
+.harness-orbit-actions { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.5rem; }
+
+.harness-network-hop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem 0;
+}
+.hop-node {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hop-node.ok { border-color: rgba(52, 199, 89, 0.4); color: var(--success); }
+.hop-node.fail { border-color: rgba(255, 59, 48, 0.4); color: var(--danger); }
+.hop-arrow { color: var(--muted); font-size: 12px; }
+
+.harness-terminal {
+  min-height: 160px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+.term-line { display: flex; gap: 8px; margin-bottom: 3px; line-height: 1.45; }
+.term-ts { color: #6e6e73; min-width: 58px; }
+.term-line.pass .term-text { color: #32d74b; }
+.term-line.fail .term-text { color: #ff453a; }
+.term-line.info .term-text { color: #98989d; }
+.term-line.output .term-text { color: #aeaeb2; white-space: pre-wrap; word-break: break-all; }
+.term-line.root .term-text { color: #64d2ff; font-weight: 600; }
+
+.harness-step-cards { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.harness-step-card {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.harness-step-card.fail { border-left: 3px solid var(--danger); }
+.harness-step-card.pass { border-left: 3px solid var(--success); }
+.h-step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--bg4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+}
+.h-step-title { font-weight: 600; }
+.h-step-meta { color: var(--muted); font-size: 11px; }
+
+.harness-fixes-list { display: flex; flex-direction: column; gap: 6px; }
+.harness-fix-item {
+  padding: 8px 10px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.fix-cmd {
+  display: block;
+  margin-top: 4px;
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+}
+.fix-safe {
+  font-size: 10px;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.harness-fault-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0;
+  scrollbar-width: thin;
+}
+.harness-fault-chip {
+  flex-shrink: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  min-width: 140px;
+  transition: border-color 0.15s;
+}
+.harness-fault-chip:hover { border-color: var(--accent); }
+.harness-fault-chip .fc-icon { font-size: 1.25rem; display: block; margin-bottom: 4px; }
+.harness-fault-chip .fc-label { font-size: 12px; font-weight: 600; display: block; }
+.harness-fault-chip .fc-cat { font-size: 10px; color: var(--muted); }
+
+.harness-eval-board { font-size: 12px; }
+.eval-summary { display: flex; gap: 12px; margin-bottom: 8px; font-weight: 600; }
+.eval-hit { color: var(--accent); }
+.eval-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.eval-row.hit { color: var(--success); }
+.eval-row.miss { color: var(--danger); }
+
+.harness-pill { display: none; }
+
+@keyframes spokePulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.harness-spoke.probe { animation: spokePulse 1.2s infinite; }
+
+.pulsing .harness-node-bg { stroke: var(--accent); }

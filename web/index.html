@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RCA Harness</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/harness.css" />
+</head>
+<body>
+  <div class="mac-window">
+    <div class="mac-titlebar">
+      <div class="mac-traffic">
+        <span class="mac-dot red"></span>
+        <span class="mac-dot yellow"></span>
+        <span class="mac-dot green"></span>
+      </div>
+      <span class="mac-title">RCA Harness</span>
+      <div class="mac-titlebar-actions">
+        <span class="mac-status-pill" id="watcherPill">Watcher · listening</span>
+      </div>
+    </div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-section-label">General</div>
+        <nav class="nav">
+          <a href="#" class="nav-item active" data-page="harness">
+            <span class="nav-icon">◉</span> Harness
+          </a>
+          <a href="#" class="nav-item" data-page="reports">
+            <span class="nav-icon">▤</span> Reports
+          </a>
+          <a href="#" class="nav-item" data-page="faults">
+            <span class="nav-icon">⚡</span> Fault Lab
+          </a>
+          <a href="#" class="nav-item" data-page="services">
+            <span class="nav-icon">▦</span> Services
+          </a>
+          <a href="#" class="nav-item" data-page="agents">
+            <span class="nav-icon">◎</span> Agents
+          </a>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="sidebar-stat" id="slmBadge">SLM · qwen2.5:1.5b</div>
+          <div class="sidebar-stat chaos-badge" id="chaosBadge">Chaos · off</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <h1 id="pageTitle">Harness</h1>
+            <p class="page-sub" id="pageSub">Autonomous RCA — events trigger probes automatically</p>
+          </div>
+          <div class="topbar-actions">
+            <div class="segmented" id="watcherToggle">
+              <button class="seg-btn active" data-watcher="on">Auto-probe</button>
+              <button class="seg-btn" data-watcher="off">Manual</button>
+            </div>
+            <span class="live-dot" id="liveDot"></span>
+            <button class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+          </div>
+        </header>
+
+        <!-- HARNESS -->
+        <section class="page active" id="page-harness">
+          <div class="harness-toolbar">
+            <div class="harness-stat-chip">
+              <span class="chip-label">Status</span>
+              <span class="chip-val" id="harnessStatus">Standby</span>
+            </div>
+            <div class="harness-stat-chip">
+              <span class="chip-label">Symptom</span>
+              <span class="chip-val">Checkout failure</span>
+            </div>
+            <div class="harness-stat-chip">
+              <span class="chip-label">Planner</span>
+              <span class="chip-val accent">SLM → KG</span>
+            </div>
+            <div class="harness-stat-chip">
+              <span class="chip-label">Health</span>
+              <span class="chip-val" id="harnessHealthBadge">checking…</span>
+            </div>
+          </div>
+
+          <div class="harness-layout">
+            <div class="harness-col-main">
+              <div class="card">
+                <div class="card-header">
+                  <h2>Control Plane</h2>
+                  <span class="badge badge-soft" id="harnessModePill">Standby</span>
+                </div>
+                <p class="muted compact">Select a node, or let the watcher auto-probe on errors.</p>
+                <div id="harnessOrbital" class="harness-orbital"></div>
+                <div class="harness-legend">
+                  <span><i class="leg pass"></i> Pass</span>
+                  <span><i class="leg fail"></i> Fail</span>
+                  <span><i class="leg probe"></i> Probing</span>
+                  <span><i class="leg idle"></i> Idle</span>
+                </div>
+                <div class="harness-orbit-actions">
+                  <button class="btn btn-primary btn-sm" id="btnRunActiveProbe">Run probe</button>
+                  <button class="btn btn-ghost btn-sm" id="btnHarnessProbeOnly">Probe-only walk</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2>Network Path</h2>
+                  <span class="badge badge-soft" id="networkPathBadge">—</span>
+                </div>
+                <div id="harnessNetworkHop" class="harness-network-hop"></div>
+              </div>
+            </div>
+
+            <div class="harness-col-side">
+              <div class="card card-inset">
+                <div class="card-header">
+                  <h2>Event Stream</h2>
+                  <span class="badge badge-blue" id="watcherEventCount">0</span>
+                </div>
+                <div id="watcherEventStream" class="watcher-stream">
+                  <p class="muted compact">Watching logs &amp; fault feed — probes fire on match.</p>
+                </div>
+              </div>
+
+              <div class="card card-inset terminal-card">
+                <div class="card-header">
+                  <h2>Probe Terminal</h2>
+                  <button class="btn btn-ghost btn-sm" id="btnHarnessClear">Clear</button>
+                </div>
+                <div id="harnessTerminal" class="harness-terminal">
+                  <div class="term-line info"><span class="term-ts">--:--:--</span><span class="term-text">Watcher listening. Inject a fault or wait for live errors.</span></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header"><h2>Execution Steps</h2></div>
+                <div id="harnessStepCards" class="harness-step-cards">
+                  <p class="muted compact">Steps appear during investigation.</p>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header"><h2>Suggested Fixes</h2></div>
+                <div id="harnessFixes" class="harness-fixes-list">
+                  <p class="muted compact">Fixes appear after root cause.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="harness-bottom-grid">
+            <div class="card">
+              <div class="card-header">
+                <h2>Eval Scoreboard</h2>
+                <button class="btn btn-primary btn-sm" id="btnRunEval">Run eval</button>
+              </div>
+              <div id="harnessEvalScoreboard" class="harness-eval-board">
+                <p class="muted compact">Batch fault evaluation · Hit@1.</p>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h2>Fault Injector</h2>
+                <span class="badge badge-soft" id="faultCatalogBadge">23 faults</span>
+              </div>
+              <div id="harnessFaultRail" class="harness-fault-rail"></div>
+            </div>
+          </div>
+
+          <div class="harness-stats-row" id="statsRow"></div>
+        </section>
+
+        <!-- REPORTS -->
+        <section class="page" id="page-reports">
+          <div class="reports-layout">
+            <div class="reports-list-panel">
+              <div class="panel-header">
+                <h2>Reports</h2>
+                <span class="badge badge-soft" id="reportCount">0</span>
+              </div>
+              <div class="report-filters">
+                <button class="filter-chip active" data-filter="all">All</button>
+                <button class="filter-chip" data-filter="hit">Hit@1</button>
+                <button class="filter-chip" data-filter="miss">Miss</button>
+              </div>
+              <div class="report-list" id="reportList">
+                <p class="empty-state">Loading…</p>
+              </div>
+            </div>
+            <div class="report-detail-panel" id="reportDetailPanel">
+              <div class="empty-report">
+                <div class="empty-icon">▤</div>
+                <h3>Select a report</h3>
+                <p>Complete an investigation to generate a report.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-services">
+          <div class="service-grid" id="serviceGrid"></div>
+        </section>
+
+        <section class="page" id="page-faults">
+          <div class="card">
+            <div class="card-header"><h2>Inject Fault</h2></div>
+            <div class="form-row">
+              <label>Service <select id="faultService"></select></label>
+              <label>Fault <select id="faultType"></select></label>
+              <label>Duration <input type="number" id="faultDuration" value="45" min="10" max="120" /></label>
+              <button class="btn btn-danger" id="btnInject">Inject</button>
+            </div>
+          </div>
+          <div id="productionFaultLab" class="production-fault-catalog"></div>
+          <div class="fault-type-grid" id="faultTypeGrid"></div>
+          <div class="card">
+            <div class="card-header"><h2>Chaos Mode</h2></div>
+            <p class="muted compact">Random production faults across the stack.</p>
+            <div class="form-row">
+              <label>Interval <input type="number" id="chaosInterval" value="25" min="10" /></label>
+              <label>Duration <input type="number" id="chaosDuration" value="35" min="10" /></label>
+              <button class="btn btn-danger" id="btnChaosStart2">Start</button>
+              <button class="btn btn-ghost" id="btnChaosStop2">Stop</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-agents">
+          <div class="agent-grid" id="agentGrid">
+            <div class="agent-card" data-agent="metrics">
+              <div class="agent-icon">📊</div>
+              <h3>Metrics</h3>
+              <div class="agent-status" id="agent-metrics">idle</div>
+              <div class="progress-bar"><div class="progress-fill" id="prog-metrics"></div></div>
+            </div>
+            <div class="agent-card" data-agent="log">
+              <div class="agent-icon">📋</div>
+              <h3>Logs</h3>
+              <div class="agent-status" id="agent-log">idle</div>
+              <div class="progress-bar"><div class="progress-fill" id="prog-log"></div></div>
+            </div>
+            <div class="agent-card" data-agent="trace">
+              <div class="agent-icon">🔗</div>
+              <h3>Traces</h3>
+              <div class="agent-status" id="agent-trace">idle</div>
+              <div class="progress-bar"><div class="progress-fill" id="prog-trace"></div></div>
+            </div>
+          </div>
+          <div class="card card-inset">
+            <div class="card-header"><h2>Job Log</h2></div>
+            <pre class="job-log" id="jobLog">No active jobs.</pre>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/harness.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

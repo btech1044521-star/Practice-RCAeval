@@ -1,0 +1,213 @@
+# Full local stack: infra + live demo + mock-infra + SLM + dashboard + Neo4j + SQS.
+# Usage: make stack-up
+
+services:
+  mock-infra:
+    build:
+      context: .
+      dockerfile: docker/mock-infra/Dockerfile
+    container_name: rca_mock_infra
+    environment:
+      MOCK_INFRA_PORT: "4566"
+      DOCKER: docker
+    ports:
+      - "4566:4566"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4566/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  localstack:
+    image: localstack/localstack:3
+    container_name: rca_localstack
+    ports:
+      - "4567:4566"
+    environment:
+      SERVICES: sqs
+      DEBUG: "0"
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - localstack_data:/var/lib/localstack
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: rca_neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/rca-local-graph
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p rca-local-graph 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 45s
+
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7
+    container_name: rca_datadog_agent
+    environment:
+      DD_API_KEY: ${DD_API_KEY:-}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_ENV: local
+      DD_APM_ENABLED: "true"
+      DD_LOGS_ENABLED: "true"
+      DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "true"
+      DD_CONTAINER_EXCLUDE: "name:rca_datadog_agent"
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc/:/host/proc/:ro
+      - /sys/fs/cgroup/:/host/sys/fs/cgroup:ro
+    profiles:
+      - datadog
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rca_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  dashboard:
+    build: .
+    container_name: rca_dashboard
+    ports:
+      - "8088:8088"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      MOCK_INFRA_URL: http://mock-infra:4566
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_ENABLED: "0"
+      SLM_ENABLED: "1"
+      SLM_MODEL: "${SLM_MODEL:-qwen2.5:1.5b}"
+      NEO4J_ENABLED: "1"
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_HOST: neo4j
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: rca-local-graph
+      SQS_ENABLED: "1"
+      SQS_ENDPOINT_URL: http://localstack:4566
+      SQS_REGION: us-east-1
+      SQS_FAILURE_QUEUE: rca-failure-events
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      OBSERVABILITY_MODE: "1"
+      FAILURE_PIPELINE: sqs
+      BUILTIN_MONITOR_ENABLED: "1"
+      BUILTIN_HEALTH_POLL_SEC: "15"
+      DATADOG_WEBHOOK_SECRET: ${DATADOG_WEBHOOK_SECRET:-rca-local-dd}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data
+      - ./frontend/dist:/app/frontend/dist:ro
+      - ./docker-compose.yml:/app/docker-compose.yml:ro
+      - ./docker-compose.live.yml:/app/docker-compose.live.yml:ro
+      - ./docker-compose.investigate.yml:/app/docker-compose.investigate.yml:ro
+    depends_on:
+      mock-infra:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      neo4j:
+        condition: service_started
+      ollama:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  metrics-agent:
+    build: .
+    container_name: rca_metrics_agent
+    command: ["python", "-m", "rca.agents.metrics_agent"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - agents
+
+  log-agent:
+    build: .
+    container_name: rca_log_agent
+    command: ["python", "-m", "rca.agents.log_agent"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - agents
+
+  trace-agent:
+    build: .
+    container_name: rca_trace_agent
+    command: ["python", "-m", "rca.agents.trace_agent"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - agents
+
+  # Free monitoring stack (optional) — Prometheus + Alertmanager → dashboard webhook → SQS
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: rca_blackbox
+    profiles:
+      - monitoring
+
+  prometheus:
+    image: prom/prometheus:v2.54.0
+    container_name: rca_prometheus
+    volumes:
+      - ./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    profiles:
+      - monitoring
+    depends_on:
+      - blackbox-exporter
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: rca_alertmanager
+    volumes:
+      - ./docker/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093"
+    profiles:
+      - monitoring
+
+volumes:
+  ollama_data:
+  neo4j_data:
+  localstack_data:
